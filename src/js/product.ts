@@ -1,19 +1,5 @@
-import type { Product } from "./types.mts";
-import { getLocalStorage, setLocalStorage } from "./utils.mts";
 import { findProductById } from "./productData.mts";
-
-function addProductToCart(product: Product) {
-  const storedCart = getLocalStorage("so-cart");
-  const cartItems: Product[] = Array.isArray(storedCart)
-    ? storedCart
-    : storedCart
-      ? [storedCart as Product]
-      : [];
-  setLocalStorage("so-cart", [...cartItems, product]);
-  
-  // Dispatch event to trigger the header animation and update count
-  document.dispatchEvent(new CustomEvent("cartUpdated"));
-}
+import { addToCart } from "./cartStorage.mts";
 
 // add to cart button event handler
 async function addToCartHandler(e: Event) {
@@ -23,7 +9,8 @@ async function addToCartHandler(e: Event) {
     
     // --- FIX: Check if the product exists before adding it to the cart ---
     if (product) {
-      addProductToCart(product);
+      // Adds the product, or increases its quantity if it's already in the cart
+      addToCart(product);
     } else {
       console.error("Product not found");
     }

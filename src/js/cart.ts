@@ -1,13 +1,17 @@
-import { getLocalStorage, setLocalStorage } from "./utils.mts";
-import type { Product } from "./types.mts";
+import {
+  getCart,
+  MAX_QUANTITY,
+  removeFromCart,
+  setQuantity,
+  type CartItem,
+} from "./cartStorage.mts";
+
+function formatPrice(value: number) {
+  return `$${value.toFixed(2)}`;
+}
 
 function renderCartContents() {
-  const storedCart = getLocalStorage("so-cart");
-  const cartItems: Product[] = Array.isArray(storedCart)
-    ? storedCart
-    : storedCart
-      ? [storedCart as Product]
-      : [];
+  const cartItems = getCart();
 
   const listEl = document.querySelector(".product-list");
   if (!listEl) return;
@@ -21,11 +25,18 @@ function renderCartContents() {
   }
 
   // If there are items, render them normally
-  const htmlItems = cartItems.map((item: Product) => cartItemTemplate(item));
+  const htmlItems = cartItems.map((item) => cartItemTemplate(item));
   listEl.innerHTML = htmlItems.join("");
 }
 
-function cartItemTemplate(item: Product) {
+function cartItemTemplate(item: CartItem) {
+  // The price shows the line total; "each" is shown when there is more than one
+  const lineTotal = item.finalPrice * item.quantity;
+  const eachPrice =
+    item.quantity > 1
+      ? `<span class="cart-card__each">${formatPrice(item.finalPrice)} each</span>`
+      : "";
+
   // We add the 'X' span with a data-id to identify which product to remove
   const newItem = `<li class="cart-card divider">
   <a href="#" class="cart-card__image">
@@ -38,47 +49,50 @@ function cartItemTemplate(item: Product) {
     <h2 class="card__name">${item.name}</h2>
   </a>
   <p class="cart-card__color">${item.colors[0].colorName}</p>
-  <p class="cart-card__quantity">qty: 1</p>
-  <p class="cart-card__price">$${item.finalPrice}</p>
+  <div class="cart-card__quantity">
+    <button type="button" class="qty-button qty-decrease" data-id="${item.id}"
+      aria-label="Decrease quantity of ${item.name}" ${item.quantity <= 1 ? "disabled" : ""}>&minus;</button>
+    <input type="number" class="qty-input" data-id="${item.id}" value="${item.quantity}"
+      min="1" max="${MAX_QUANTITY}" inputmode="numeric" aria-label="Quantity of ${item.name}" />
+    <button type="button" class="qty-button qty-increase" data-id="${item.id}"
+      aria-label="Increase quantity of ${item.name}" ${item.quantity >= MAX_QUANTITY ? "disabled" : ""}>+</button>
+  </div>
+  <p class="cart-card__price">${formatPrice(lineTotal)}${eachPrice}</p>
   <span class="remove-item" data-id="${item.id}" style="cursor: pointer; color: red; font-weight: bold; margin-left: 10px;">&times;</span>
 </li>`;
 
   return newItem;
 }
 
-// Function to remove an item from the cart based on its ID
-function removeFromCart(id: string) {
-  const storedCart = getLocalStorage("so-cart");
-  const cartItems: Product[] = Array.isArray(storedCart)
-    ? storedCart
-    : storedCart
-      ? [storedCart as Product]
-      : [];
-
-  // Filter out the item that matches the ID
-  const updatedCart = cartItems.filter((item) => item.id !== id);
-
-  // Save the new cart back to localStorage
-  setLocalStorage("so-cart", updatedCart);
-
-  // --- FIX: Dispatch the event so the Header updates the badge count ---
-  document.dispatchEvent(new CustomEvent("cartUpdated"));
-
-  // Re-render the list so the removed item disappears
+function changeQuantity(id: string, change: number) {
+  const item = getCart().find((cartItem) => cartItem.id === id);
+  if (!item) return;
+  setQuantity(id, item.quantity + change);
   renderCartContents();
 }
 
 // Event Delegation: Listen for clicks on the document
 document.addEventListener("click", (event) => {
-  const target = event.target as HTMLElement;
+  const target = (event.target as HTMLElement).closest<HTMLElement>("[data-id]");
+  const productId = target?.dataset.id;
+  if (!target || !productId) return;
 
-  // If the clicked element has the class 'remove-item'
   if (target.classList.contains("remove-item")) {
-    const productId = target.getAttribute("data-id");
-    if (productId) {
-      removeFromCart(productId);
-    }
+    removeFromCart(productId);
+    renderCartContents();
+  } else if (target.classList.contains("qty-decrease")) {
+    changeQuantity(productId, -1);
+  } else if (target.classList.contains("qty-increase")) {
+    changeQuantity(productId, 1);
   }
+});
+
+// Typing a number in the quantity box (saved when the box loses focus or Enter is pressed)
+document.addEventListener("change", (event) => {
+  const input = event.target as HTMLInputElement;
+  if (!input.classList.contains("qty-input") || !input.dataset.id) return;
+  setQuantity(input.dataset.id, Number(input.value));
+  renderCartContents();
 });
 
 renderCartContents();
