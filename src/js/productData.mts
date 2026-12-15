@@ -16,6 +16,17 @@ export function getProducts(category = "tents") {
     .then((data) => data);
 }
 
+// Search products by name or description. The API answers 404 when nothing matches,
+// so that case returns an empty result instead of an error.
+export async function searchProducts(query: string) {
+  const params = new URLSearchParams({ q: query, limit: "100" });
+  const response = await fetch(baseURL + `products?${params}`);
+  if (response.status === 404) {
+    return { count: 0, results: [] as Product[] };
+  }
+  return convertToJson(response) as Promise<{ count: number; results: Product[] }>;
+}
+
 export async function findProductById(id: string) {
   try {
     const response = await fetch(baseURL + `products/${id}`);
