@@ -4,6 +4,7 @@
   import type { Product } from "../js/types.mts";
   import { getParam } from "../js/utils.mts";
   import ProductSummary from "./ProductSummary.svelte";
+  import QuickView from "./QuickView.svelte";
   import Breadcrumbs from "./Breadcrumbs.svelte"; // <-- Import added
 
   // Reactive state for data fetched from the API
@@ -12,6 +13,9 @@
   let isLoaded = $state(false);
   let loadError = $state("");
   let products: Product[] = $state([]);
+
+  // The product shown in the quick view modal (null = closed)
+  let quickViewProduct: Product | null = $state(null);
   
   // Reactive state for the current sorting criterion
   let sortBy = $state("default"); 
@@ -82,7 +86,7 @@
 
 <ul class="product-list">
   {#each sortedProducts as product (product.id)} 
-    <ProductSummary {product} />
+    <ProductSummary {product} onQuickView={(selected) => (quickViewProduct = selected)} />
   {/each}
 </ul>
 <style>
@@ -90,3 +94,5 @@
     padding: 0 0.5em;
   }
 </style>
+
+<QuickView product={quickViewProduct} onClose={() => (quickViewProduct = null)} />

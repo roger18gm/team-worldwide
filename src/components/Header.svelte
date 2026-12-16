@@ -1,6 +1,6 @@
 <script lang="ts">
   import UserMenu from "./UserMenu.svelte";
-  import { getLocalStorage } from "../js/utils.mts";
+  import { getCartCount } from "../js/cartStorage.mts";
 
   // 1. Initialize cartCount with 0. Do NOT read localStorage at the top level
   // because this runs on the server where localStorage does not exist.
@@ -22,8 +22,8 @@
   $effect(() => {
     // Helper function to read the cart and update the count
     const updateCartCount = () => {
-      const cart = getLocalStorage("so-cart") || [];
-      cartCount = Array.isArray(cart) ? cart.length : cart ? 1 : 0;
+      // Counts quantities, so 2 of the same tent shows as 2
+      cartCount = getCartCount();
     };
 
     // Read the initial value from localStorage safely inside the effect

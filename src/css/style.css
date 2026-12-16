@@ -281,8 +281,11 @@ button {
 
 /* Start cart list card styles */
 .cart-card {
+  /* full width so every row in the cart lines up */
+  flex: 1 1 100%;
   display: grid;
-  grid-template-columns: 25% auto 15%;
+  grid-template-columns: 25% auto max-content;
+  column-gap: 0.5em;
   font-size: var(--small-font);
   /* max-height: 120px; */
   align-items: center;
@@ -308,11 +311,66 @@ button {
 .cart-card__quantity {
   grid-row: 1;
   grid-column: 3;
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5em;
+}
+
+.qty-button {
+  /* reset the site-wide button padding/centering */
+  display: grid;
+  place-items: center;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  width: 1.8em;
+  height: 1.8em;
+  border: 1px solid var(--light-grey);
+  background: white;
+  color: var(--dark-grey);
+  font-size: 1em;
+  line-height: 1;
+  cursor: pointer;
+}
+.qty-button:hover:not(:disabled) {
+  border-color: var(--primary-color);
+}
+.qty-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.qty-input {
+  flex: none;
+  width: 2.8em;
+  padding: 0;
+  height: 1.8em;
+  border: 1px solid var(--light-grey);
+  border-left: 0;
+  border-right: 0;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 1em;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.qty-input:focus {
+  outline: 2px solid var(--primary-color);
 }
 
 .cart-card__price {
   grid-row: 2;
   grid-column: 3;
+}
+.cart-card__each {
+  display: block;
+  color: #767676;
+  font-size: var(--small-font);
 }
 
 @media screen and (min-width: 500px) {
@@ -325,7 +383,7 @@ button {
   }
   .cart-card {
     font-size: inherit;
-    grid-template-columns: 150px auto 15%;
+    grid-template-columns: 150px auto max-content;
   }
 }
 
