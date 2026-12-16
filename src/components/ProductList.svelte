@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { getProducts } from "../js/productData.mts";
+  import { getProducts, searchProducts } from "../js/productData.mts";
   import type { Product } from "../js/types.mts";
   import { getParam } from "../js/utils.mts";
   import ProductSummary from "./ProductSummary.svelte";
@@ -9,6 +9,9 @@
 
   // Reactive state for data fetched from the API
   let category = $state("");
+  let searchQuery = $state("");
+  let isLoaded = $state(false);
+  let loadError = $state("");
   let products: Product[] = $state([]);
 
   // The product shown in the quick view modal (null = closed)
@@ -18,9 +21,21 @@
   let sortBy = $state("default"); 
 
   async function init() {
-    category = getParam("category") || "";
-    const data = await getProducts(category);
-    products = data.results;
+    // A ?q= in the URL means we came from the navbar search box
+    searchQuery = getParam("q")?.trim() || "";
+    if (searchQuery) {
+      try {
+        const data = await searchProducts(searchQuery);
+        products = data.results;
+      } catch {
+        loadError = "We couldn't load search results. Please try again.";
+      }
+    } else {
+      category = getParam("category") || "";
+      const data = await getProducts(category);
+      products = data.results;
+    }
+    isLoaded = true;
   }
 
   onMount(init);
@@ -43,10 +58,14 @@
 
 <!-- Breadcrumb inserted right below the navbar logic -->
 <!-- It receives the category and the total count of products -->
-<Breadcrumbs {category} itemCount={products.length} />
+<Breadcrumbs category={searchQuery ? `Search: "${searchQuery}"` : category} itemCount={products.length} />
 
 <div class="header-container">
-  <h2>Top products: {category}</h2>
+  {#if searchQuery}
+    <h2>Search results for "{searchQuery}"</h2>
+  {:else}
+    <h2>Top products: {category}</h2>
+  {/if}
   
   <div class="sort-controls">
     <label for="sort-select">Sort by:</label>
@@ -59,10 +78,21 @@
   </div>
 </div>
 
+{#if loadError}
+  <p class="no-results">{loadError}</p>
+{:else if searchQuery && isLoaded && products.length === 0}
+  <p class="no-results">No products matched "{searchQuery}". Try a different word, like "tent" or "backpack".</p>
+{/if}
+
 <ul class="product-list">
   {#each sortedProducts as product (product.id)} 
     <ProductSummary {product} onQuickView={(selected) => (quickViewProduct = selected)} />
   {/each}
 </ul>
+<style>
+  .no-results {
+    padding: 0 0.5em;
+  }
+</style>
 
 <QuickView product={quickViewProduct} onClose={() => (quickViewProduct = null)} />

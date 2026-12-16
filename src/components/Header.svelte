@@ -6,6 +6,17 @@
   // because this runs on the server where localStorage does not exist.
   let cartCount = $state(0);
   let isAnimating = $state(false);
+  let searchTerm = $state("");
+
+  // Keep the search box filled in on the results page (?q=...)
+  $effect(() => {
+    searchTerm = new URLSearchParams(window.location.search).get("q") ?? "";
+  });
+
+  // Don't submit an empty search
+  function handleSearch(event: SubmitEvent) {
+    if (!searchTerm.trim()) event.preventDefault();
+  }
 
   // 2. $effect runs only in the browser, after the component is mounted.
   $effect(() => {
@@ -50,6 +61,22 @@
     </a>
   </div>
   <nav class="menu-right">
+    <form class="search-form" action="/product-list/" method="get" role="search" onsubmit={handleSearch}>
+      <label for="product-search" class="visually-hidden">Search products</label>
+      <input
+        id="product-search"
+        type="search"
+        name="q"
+        placeholder="Search products"
+        bind:value={searchTerm}
+      />
+      <button type="submit" aria-label="Search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="16.5" y1="16.5" x2="21" y2="21" />
+        </svg>
+      </button>
+    </form>
     <div class="user-menu-container">
       <UserMenu />
     </div>
@@ -77,6 +104,77 @@
 
 <style>
   /* Removed the redundant .cart svg style to avoid conflicts with the global stylesheet */
+  .search-form {
+    display: flex;
+    align-items: center;
+    margin-right: 1em;
+    border: 1px solid var(--light-grey);
+    border-radius: 4px;
+    background: white;
+  }
+  .search-form:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(240, 168, 104, 0.3);
+  }
+  .search-form input {
+    width: 12em;
+    padding: 0.4em 0.6em;
+    border: 0;
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: var(--small-font);
+    color: var(--dark-grey);
+  }
+  .search-form input:focus {
+    outline: none;
+  }
+  .search-form button {
+    display: flex;
+    padding: 0.4em 0.6em;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .search-form svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: var(--dark-grey);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+  }
+  .search-form button:hover svg {
+    stroke: var(--primary-color);
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  /* On small screens: logo and icons on top, full-width search box underneath */
+  @media screen and (max-width: 600px) {
+    header {
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .menu-right {
+      display: contents;
+    }
+    .user-menu-container {
+      margin-left: auto;
+    }
+    .search-form {
+      order: 3;
+      flex-basis: 100%;
+      margin: 0 0 0.6em;
+    }
+    .search-form input {
+      width: 100%;
+    }
+  }
   .cart {
     position: relative;
     display: flex;
